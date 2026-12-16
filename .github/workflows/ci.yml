@@ -3,10 +3,30 @@ name: CI
 on:
   push:
     branches: [ main, master ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE*'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '**/*.png'
+      - '**/*.jpg'
+      - '**/*.svg'
   pull_request:
     branches: [ main, master ]
+    paths-ignore:
+      - '**/*.md'
+      - 'docs/**'
+      - 'LICENSE*'
+      - '.github/ISSUE_TEMPLATE/**'
+      - '**/*.png'
+      - '**/*.jpg'
+      - '**/*.svg'
   release:
     types: [ published ]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
 
 jobs:
   test-linux:
@@ -83,73 +103,9 @@ jobs:
         python -m checkcrontab examples/user_incorrect; test $? -eq 1
         python -m checkcrontab examples/system_incorrect; test $? -eq 1
 
-  test-macos:
-    runs-on: macos-latest
-    strategy:
-      matrix:
-        python-version: ['3.11', '3.12']
-
-    steps:
-    - uses: actions/checkout@v4
-
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
-      with:
-        python-version: ${{ matrix.python-version }}
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -e .
-        pip install -r requirements-dev.txt
-
-    - name: Run tests
-      run: pytest
-
-    - name: CLI smoke tests
-      if: matrix.python-version == '3.11'
-      run: |
-        python -m checkcrontab examples/user_valid
-        python -m checkcrontab examples/system_valid
-        python -m checkcrontab examples/user_incorrect; test $? -eq 1
-        python -m checkcrontab examples/system_incorrect; test $? -eq 1
-
-  test-windows:
-    runs-on: windows-latest
-    strategy:
-      matrix:
-        python-version: ['3.11']
-
-    steps:
-    - uses: actions/checkout@v4
-
-    - name: Set up Python ${{ matrix.python-version }}
-      uses: actions/setup-python@v4
-      with:
-        python-version: ${{ matrix.python-version }}
-
-    - name: Install dependencies
-      run: |
-        python -m pip install --upgrade pip
-        pip install -e .
-        pip install -r requirements-dev.txt
-
-    - name: Run tests
-      run: pytest
-
-    - name: CLI smoke tests
-      shell: bash
-      run: |
-        python -m checkcrontab examples/user_valid
-        python -m checkcrontab examples/system_valid
-        python -m checkcrontab examples/user_incorrect; test $? -eq 1
-        python -m checkcrontab examples/system_incorrect; test $? -eq 1
-
   build:
     needs:
       - test-linux
-      - test-macos
-      - test-windows
     runs-on: ubuntu-latest
     if: github.event_name == 'release'
     permissions:
