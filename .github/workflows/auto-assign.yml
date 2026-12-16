@@ -4,6 +4,10 @@ on:
     types: [opened, reopened]
   pull_request:
     types: [opened, reopened, ready_for_review]
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.event.issue.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
   assign:
     runs-on: ubuntu-latest
